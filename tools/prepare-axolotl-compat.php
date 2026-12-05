@@ -54,7 +54,7 @@ $patch(
 		$helper = <<<'PHP'
 
 	private static function matchesThrowableClass(Throwable $throwable, string $class): bool{
-		if($throwable::class === $class){
+		if(get_class($throwable) === $class){
 			return true;
 		}
 
