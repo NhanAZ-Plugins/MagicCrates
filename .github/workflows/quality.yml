@@ -81,3 +81,10 @@ jobs:
 
       - name: Build the plugin with DevTools
         run: php -d phar.readonly=0 .dependencies/DevTools/bin/devtools.php build --project="$PWD" --virions="$PWD/.devtools-virions" --out="$PWD/build" --type=plugin --overwrite --json
+
+      - name: Upload the built plugin PHAR
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: MagicCrates-phar
+          path: build/MagicCrates.phar
+          if-no-files-found: error
