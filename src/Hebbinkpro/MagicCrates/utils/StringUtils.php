@@ -24,14 +24,14 @@ class StringUtils
     /**
      * Replace all params inside the string with values of the given params
      * @param string $str the string with parameters
-     * @param array $params the parameters to replace in the string
+     * @param array<string, string|int|float> $params the parameters to replace in the string
      * @return string the string with the parameter values
      */
     public static function prepare(string $str, array $params): string
     {
         foreach ($params as $name => $v) {
             $param = "{" . $name . "}";
-            $str = str_replace($param, $v, $str);
+            $str = str_replace($param, (string) $v, $str);
         }
 
         return $str;

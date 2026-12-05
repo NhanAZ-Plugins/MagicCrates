@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -82,7 +83,8 @@ class EventListener implements Listener
     private function openCrate(Player $player, Crate $crate, Item $item): void
     {
         if ($crate->isOpen()) {
-            $playerName = $crate->getOpener()->getName();
+            $opener = $crate->getOpener();
+            $playerName = $opener?->getName() ?? "another player";
             $player->sendMessage(MagicCrates::getPrefix() . " §cYou have to wait, §e$playerName §r§cis now opening the crate");
             return;
         }
@@ -100,10 +102,11 @@ class EventListener implements Listener
             }
 
             // check if crate info is enabled
-            if ($this->plugin->getConfig()->get("show-crate-info")) {
+            $showCrateInfo = $this->plugin->getConfig()->get("show-crate-info", false);
+            if (is_bool($showCrateInfo) && $showCrateInfo) {
                 // send the crate preview form
-                $showRewardInfo = $this->plugin->getConfig()->get("show-reward-info");
-                CrateForm::sendPreviewForm($player, $crate, $showRewardInfo);
+                $showRewardInfo = $this->plugin->getConfig()->get("show-reward-info", false);
+                CrateForm::sendPreviewForm($player, $crate, is_bool($showRewardInfo) && $showRewardInfo);
             }
             return;
         }

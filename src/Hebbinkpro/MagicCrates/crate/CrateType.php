@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -47,7 +48,7 @@ class CrateType
      * @param string $name
      * @param array<string, CrateReward> $rewards
      * @param string[] $commands
-     * @param array $replacementRewards
+     * @param array<string, CrateReward> $replacementRewards
      */
     public function __construct(string $id, string $name, array $rewards, array $commands, array $replacementRewards)
     {
@@ -63,17 +64,29 @@ class CrateType
 
     /**
      * @param string $id
-     * @param array{name: string, rewards: array, commands: string[], replacement?: array} $data
+     * @param array<string, mixed> $data
      * @param string $errorMsg
      * @return CrateType|null
      */
     public static function parse(string $id, array $data, string &$errorMsg = ""): ?CrateType
     {
-        $typeName = $data["name"] ?? "§6$id §cCrate§r";
+        $typeName = isset($data["name"]) && is_string($data["name"]) ? $data["name"] : "§6$id §cCrate§r";
 
+        /** @var array<string, string|CrateReward> $rewardReplacements */
         $rewardReplacements = [];
+        /** @var array<string, CrateReward> $rewards */
         $rewards = [];
-        foreach ($data["rewards"] ?? [] as $i => $rewardData) {
+        $encodedRewards = $data["rewards"] ?? [];
+        if (!is_array($encodedRewards)) {
+            $errorMsg = "rewards must be an array.";
+            return null;
+        }
+        foreach ($encodedRewards as $i => $rewardData) {
+            if (!is_array($rewardData)) {
+                $errorMsg = "Reward $i is not an object.";
+                return null;
+            }
+            /** @var array<string, mixed> $rewardData */
 
             $reward = CrateReward::parse($i, $rewardData, $errorMsg);
 
@@ -88,19 +101,37 @@ class CrateType
             if ($reward instanceof DynamicCrateReward) {
                 if (isset($rewardData["replacement"])) {
                     if (is_string($rewardData["replacement"])) $rewardReplacements[$reward->getId()] = $rewardData["replacement"];
-                    else {
-                        $rewardReplacement = CrateReward::parse($i, $rewardData["replacement"], $errorMsg, false);
+                    elseif (is_array($rewardData["replacement"])) {
+                        /** @var array<string, mixed> $replacementData */
+                        $replacementData = $rewardData["replacement"];
+                        $rewardReplacement = CrateReward::parse($i, $replacementData, $errorMsg, false);
                         if ($rewardReplacement === null) {
                             $errorMsg = "Could not parse the replacement reward for reward {$reward->getId()} in type $id: $errorMsg";
                             return null;
                         }
-                        $rewardReplacement[$reward->getId()] = $rewardReplacement;
+                        $rewardReplacements[$reward->getId()] = $rewardReplacement;
+                    } else {
+                        $errorMsg = "The replacement for reward {$reward->getId()} must be a reward id or object.";
+                        return null;
                     }
                 }
             }
         }
 
-        $commands = $data["commands"] ?? [];
+        $commands = [];
+        if (isset($data["commands"])) {
+            if (!is_array($data["commands"])) {
+                $errorMsg = "commands must be an array.";
+                return null;
+            }
+            foreach ($data["commands"] as $command) {
+                if (!is_string($command)) {
+                    $errorMsg = "commands must contain only strings.";
+                    return null;
+                }
+                $commands[] = $command;
+            }
+        }
 
         // we cannot have a type without rewards
         if (count($rewards) == 0 && count($commands) == 0) {
@@ -119,7 +150,10 @@ class CrateType
                     return null;
                 }
             } else if (is_array($data["replacement"])) {
-                $typeReplacement = CrateReward::parse($id, $data["replacement"], $errorMsg, false);
+                /** @var array<string, mixed> $replacementData */
+                $replacementData = $data["replacement"];
+                $typeReplacement = CrateReward::parse($id, $replacementData, $errorMsg, false);
+                if ($typeReplacement === null) return null;
 
             } else {
                 $errorMsg = "Could not parse the replacement reward: $errorMsg";
@@ -143,6 +177,10 @@ class CrateType
                     $errorMsg = "Replacement reward for reward $rewardId not found.";
                     return null;
                 }
+            }
+
+            if (!$replacement instanceof CrateReward) {
+                continue;
             }
 
             $realReward = $rewards[$replacement->getId()] ?? null;
@@ -267,7 +305,9 @@ class CrateType
         // get the reward with the same id from the type
         $realReward = $this->rewards[$reward->getId()] ?? null;
         // set the new amount
-        MagicCrates::getDatabase()->setPlayerRewards($this, $player, $realReward, $playerReceived + 1);
+        if ($realReward !== null) {
+            MagicCrates::getDatabase()->setPlayerRewards($this, $player, $realReward, $playerReceived + 1);
+        }
     }
 
     /**
@@ -313,12 +353,14 @@ class CrateType
     public function getRandomReward(Player $player, callable $callback): void
     {
         // get all the player rewards
-        $this->getPlayerRewards($player, function (array $rewards, array $playerReceived) use ($callback) {
+        $this->getPlayerRewards($player, function (array $rewards, array $playerReceived, int $totalAmount) use ($callback): void {
             $dist = [];
             foreach ($rewards as $i => $reward) {
                 // add amount times the index of the reward to the distribution
                 $dist = array_merge($dist, array_fill(0, $reward->getAmount(), $i));
             }
+
+            if ($dist === []) return;
 
             // get a random reward index from the distribution
             $rewardId = $dist[array_rand($dist)];
@@ -328,7 +370,7 @@ class CrateType
 
 
             // run the callback with the random reward
-            call_user_func($callback, $reward, $rewarded);
+            $callback($reward, $rewarded);
         });
 
 
@@ -343,26 +385,26 @@ class CrateType
     public function getPlayerRewards(Player $player, callable $callback): void
     {
         MagicCrates::getDatabase()->getRewardTotal($this)
-            ->onCompletion(function (array $totalRewards) use ($player, $callback) {
+            ->onCompletion(function (array $totalRewards) use ($player, $callback): void {
                 MagicCrates::getDatabase()->getPlayerRewards($this, $player)
-                    ->onCompletion(function (array $playerReceived) use ($player, $callback, $totalRewards) {
+                    ->onCompletion(function (array $playerReceived) use ($callback, $totalRewards): void {
                         [$rewards, $totalAmount] = $this->determinePlayerRewards($totalRewards, $playerReceived);
 
-                        call_user_func($callback, $rewards, $playerReceived, $totalAmount);
-                    }, function () use ($callback) {
-                        call_user_func($callback, [], [], 0);
+                        $callback($rewards, $playerReceived, $totalAmount);
+                    }, function () use ($callback): void {
+                        $callback([], [], 0);
                     });
 
-            }, function () use ($callback) {
-                call_user_func($callback, [], [], 0);
+            }, function () use ($callback): void {
+                $callback([], [], 0);
             });
     }
 
     /**
      * Get the rewards the player can get
-     * @param array $rewardTotals the rewards the player can get
-     * @param array $playerReceived the amount of times the player has received the rewards
-     * @return array{array<string, CrateReward>, array<string, int>}
+     * @param array<string, int> $rewardTotals the rewards the player can get
+     * @param array<string, int> $playerReceived the amount of times the player has received the rewards
+     * @return array{array<string, CrateReward>, int}
      */
     protected function determinePlayerRewards(array $rewardTotals, array $playerReceived): array
     {
@@ -384,7 +426,8 @@ class CrateType
 
                 // set the replacement reward
                 if ($replacementAmount > 0) {
-                    $replacement = $this->replacementRewards[$reward->getId()]?->setAmount($replacementAmount) ?? null;
+                    $replacementReward = $this->replacementRewards[$reward->getId()] ?? null;
+                    $replacement = $replacementReward?->setAmount($replacementAmount);
                 }
 
 

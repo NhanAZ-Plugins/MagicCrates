@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -29,6 +30,7 @@ use pocketmine\command\CommandSender;
 class ResetCrateRewardsCommand extends BaseSubCommand
 {
 
+    /** @param array{crate_type: string} $args */
     public function onRun(CommandSender $sender, string $aliasUsed, array $args): void
     {
         $crateType = CrateType::getById($args["crate_type"]);

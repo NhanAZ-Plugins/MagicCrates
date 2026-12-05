@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -29,6 +30,7 @@ use pocketmine\network\mcpe\protocol\AddItemActorPacket;
 use pocketmine\network\mcpe\protocol\types\entity\EntityIds;
 use pocketmine\network\mcpe\protocol\types\inventory\ItemStackWrapper;
 use pocketmine\player\Player;
+use pocketmine\math\Vector3;
 use pocketmine\world\Position;
 use pocketmine\world\sound\PopSound;
 use pocketmine\world\sound\Sound;
@@ -121,7 +123,9 @@ class CrateItemEntity extends Entity
         $nbt->setString("player", $this->player);
         $nbt->setString("crate-pos", serialize($this->crate->getPos()->asVector3()));
         $nbt->setInt("spawn-delay", $this->spawnDelay);
-        $nbt->setTag("display-item", $this->displayItem->nbtSerialize());
+        if ($this->displayItem !== null) {
+            $nbt->setTag("display-item", $this->displayItem->nbtSerialize());
+        }
         $nbt->setInt("command-count", $this->commandCount);
 
         return $nbt;
@@ -144,7 +148,18 @@ class CrateItemEntity extends Entity
             return;
         }
 
-        $this->crate = Crate::getByPosition(Position::fromObject(unserialize($nbt->getString("crate-pos")), $this->getWorld()));
+        $cratePosition = unserialize($nbt->getString("crate-pos"), ["allowed_classes" => [Vector3::class]]);
+        if (!$cratePosition instanceof Vector3) {
+            $this->flagForDespawn();
+            return;
+        }
+
+        $crate = Crate::getByPosition(Position::fromObject($cratePosition, $this->getWorld()));
+        if ($crate === null) {
+            $this->flagForDespawn();
+            return;
+        }
+        $this->crate = $crate;
         $this->spawnDelay = $nbt->getInt("spawn-delay", 0);
         $itemTag = $nbt->getCompoundTag("display-item");
         $this->displayItem = $itemTag === null ? null : Item::nbtDeserialize($itemTag);

@@ -1,6 +1,6 @@
 {
-  "name": "hebbinkpro/magiccrates",
-  "description": "Add customizable crates to your server.",
+  "name": "nhanaz-plugins/magiccrates",
+  "description": "Add customizable crates to an Axolotl-PM server.",
   "license": "GPL-3.0-only",
   "type": "project",
   "authors": [
@@ -9,31 +9,71 @@
     }
   ],
   "require": {
-    "php": "^8.1",
-    "pocketmine/pocketmine-mp": "^5.0.0",
-    "muqsit/simple-packet-handler": "dev-pm5",
-    "vecnavium/formsui": "dev-master",
-    "sof3/libasynql": "4.2.2",
-    "ifera-mc/config-updater": "dev-master",
-    "paroxity/commando": "^3.2.1"
+    "php": "^8.4",
+    "axolotlbucketlabs/resource-pack-manager": "dev-main",
+    "muqsit/simple-packet-handler": "^0.1.10",
+    "paroxity/commando": "dev-master",
+    "sof3/await-generator": "^3.6.2",
+    "sof3/libasynql": "^4.2.3",
+    "vecnavium/formsui": "dev-master"
+  },
+  "require-dev": {
+    "axolotl-pm/pocketmine-mp": "dev-stable",
+    "phpstan/phpstan": "^2.3.7"
   },
   "autoload": {
     "psr-4": {
       "Hebbinkpro\\MagicCrates\\": "src/Hebbinkpro/MagicCrates"
     }
   },
-  "repositories": {
-    "config-updater": {
-      "type": "package",
-      "package": {
-        "name": "ifera-mc/config-updater",
-        "version": "dev-master",
-        "source": {
-          "url": "https://github.com/ifera-mc/ConfigUpdater.git",
-          "type": "git",
-          "reference": "master"
-        }
-      }
+  "repositories": [
+    {
+      "type": "vcs",
+      "url": "https://github.com/AxolotlBucketLabs/ResourcePackManager"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/Paroxity/Commando"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/Vecnavium/FormsUI"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/poggit/libasynql"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/AxolotlBucketLabs/await-generator"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/AxolotlBucketLabs/SimplePacketHandler"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/axolotl-pm/PocketMine-MP",
+      "no-api": true
     }
+  ],
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "config": {
+    "allow-plugins": false,
+    "platform": {
+      "php": "8.4.0"
+    },
+    "platform-check": true,
+    "sort-packages": true
+  },
+  "scripts": {
+    "check:composer": "composer validate --strict",
+    "prepare:axolotl": "@php tools/prepare-axolotl-compat.php",
+    "analyse": "@php vendor/bin/phpstan analyse --configuration=phpstan.neon.dist --no-progress",
+    "check": [
+      "@check:composer",
+      "@analyse"
+    ]
   }
 }

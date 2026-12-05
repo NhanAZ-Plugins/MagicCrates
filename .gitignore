@@ -1,2 +1,7 @@
 /vendor/
-/composer.lock
+/virions/
+/virions-prepared/
+/build/
+/.phpstan-cache/
+/.devtools-virions/
+/devtools-virions-generated*/

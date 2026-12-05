@@ -31,7 +31,7 @@ class CrateReward
     protected string $id;
     protected string $name;
     protected int $amount;
-    /** @var Item[] */
+    /** @var array<int, Item> */
     protected array $items;
     /** @var string[] */
     protected array $commands;
@@ -40,7 +40,7 @@ class CrateReward
     /**
      * @param string $id the id of the reward
      * @param string $name the name of the reward
-     * @param Item[] $items the items that have to be given to the player
+     * @param array<int, Item> $items the items that have to be given to the player
      * @param string[] $commands the commands to be executed after rewarding the reward
      * @param string|null $icon the icon to be displayed
      */
@@ -56,14 +56,14 @@ class CrateReward
 
     /**
      * @param mixed $id
-     * @param array{name: string, amount: int, item?: array, items?: array<array>, commands?: string[], icon?: string, player_max?: int, global_max?: int, replace?: boolean} $data
+     * @param array<string, mixed> $data
      * @param string $errorMsg message for when something went wrong while decoding
      * @param bool $parseDynamic
      * @return CrateReward|null
      */
     public static function parse(mixed $id, array $data, string &$errorMsg = "", bool $parseDynamic = true): ?CrateReward
     {
-        if (!isset($data["name"])) {
+        if (!isset($data["name"]) || !is_string($data["name"])) {
             $errorMsg = "No name given.";
             return null;
         }
@@ -85,7 +85,7 @@ class CrateReward
         $encodedItems = $data["items"] ?? $data["item"] ?? [];
 
         if (!is_array($encodedItems)) {
-            $errorMsg = "Could not decode 'item' or 'items': invalid value $encodedItems";
+            $errorMsg = "Could not decode 'item' or 'items': invalid value.";
             return null;
         }
 
@@ -100,8 +100,21 @@ class CrateReward
             return null;
         }
 
-        $commands = $data["commands"] ?? [];
-        $icon = $data["icon"] ?? null;
+        $commands = [];
+        if (isset($data["commands"])) {
+            if (!is_array($data["commands"])) {
+                $errorMsg = "commands must be an array.";
+                return null;
+            }
+            foreach ($data["commands"] as $command) {
+                if (!is_string($command)) {
+                    $errorMsg = "commands must contain only strings.";
+                    return null;
+                }
+                $commands[] = $command;
+            }
+        }
+        $icon = isset($data["icon"]) && is_string($data["icon"]) ? $data["icon"] : null;
 
         // construct the reward
         $reward = new CrateReward($id, $name, $amount, $items, $commands, $icon);
@@ -131,12 +144,12 @@ class CrateReward
      * @param int|null $maxValue maximum allowed value
      * @return int|null the bounded value or null when the given value was not a valid integer
      */
-    public static function parseInteger(mixed $value, int $minValue = null, int $maxValue = null): ?int
+    public static function parseInteger(mixed $value, ?int $minValue = null, ?int $maxValue = null): ?int
     {
         // check if it is not already an integer
         if (!is_int($value)) {
             // we cannot make an integer of this value
-            if (!ctype_digit($value)) return null;
+            if (!is_string($value) || !ctype_digit($value)) return null;
             $value = intval($value);
         }
 
@@ -152,14 +165,20 @@ class CrateReward
     }
 
     /**
-     * @param array<array{id: string, name?: string, amount?: int, lore?: string|string[], enchantments?: array{name: string, level: int}[]}> $itemsData
+     * @param array<int|string, mixed> $itemsData
      * @param string $errorMsg
-     * @return ?array the list of all items, or null when something went wrong
+     * @return array<int, Item>|null the list of all items, or null when something went wrong
      */
     public static function parseItems(array $itemsData, string &$errorMsg = ""): ?array
     {
         $items = [];
         foreach ($itemsData as $i => $itemData) {
+            if (!is_array($itemData)) {
+                $errorMsg = "Item $i is not an object.";
+                return null;
+            }
+            /** @var array<string, mixed> $itemData */
+
             $item = ItemUtils::parseItem($itemData, $errorMsg);
 
             // we do not allow the user to continue with their actions before the user fixes their JSON
@@ -192,7 +211,7 @@ class CrateReward
     }
 
     /**
-     * @return Item[]
+     * @return array<int, Item>
      */
     public function getItems(): array
     {

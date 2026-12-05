@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -63,18 +64,17 @@ class DBController
      */
     public function unload(): void
     {
-        if (isset($this->database)) {
-            $this->database->close();
-        }
+        $this->database->close();
     }
 
     /**
      * Add a crate
      * @param Crate $crate
-     * @return Promise
+     * @return Promise<null>
      */
     public function addCrate(Crate $crate): Promise
     {
+        /** @var PromiseResolver<null> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeGeneric("data.crates.add", [
             "x" => $crate->getPos()->getFloorX(),
@@ -95,10 +95,11 @@ class DBController
     /**
      * Remove a crate
      * @param Crate $crate
-     * @return Promise
+     * @return Promise<null>
      */
     public function removeCrate(Crate $crate): Promise
     {
+        /** @var PromiseResolver<null> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeGeneric("data.crates.remove", [
             "x" => $crate->getPos()->getFloorX(),
@@ -118,16 +119,25 @@ class DBController
 
     /**
      * Get all crates
-     * @return Promise<Crate[]>
+     * @return Promise<array<int, Crate>>
      */
     public function getAllCrates(): Promise
     {
+        /** @var PromiseResolver<array<int, Crate>> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeSelect("data.crates.getAll", [
-        ], function (array $rows) use ($promiseResolver) {
+        ], function (array $rows) use ($promiseResolver): void {
+            /** @var array<int, array<string, mixed>> $rows */
             $crates = [];
             foreach ($rows as $row) {
-                $crate = Crate::parse($row);
+                $x = self::rowInt($row, "x");
+                $y = self::rowInt($row, "y");
+                $z = self::rowInt($row, "z");
+                $world = self::rowString($row, "world");
+                $type = self::rowString($row, "type");
+                if ($x === null || $y === null || $z === null || $world === null || $type === null) continue;
+
+                $crate = Crate::parse(["x" => $x, "y" => $y, "z" => $z, "world" => $world, "type" => $type]);
                 if ($crate !== null) $crates[] = $crate;
             }
             $promiseResolver->resolve($crates);
@@ -147,14 +157,19 @@ class DBController
      */
     public function getPlayerRewards(CrateType $type, Player $player): Promise
     {
+        /** @var PromiseResolver<array<string, int>> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeSelect("data.rewards.getPlayerRewards", [
             "type" => $type->getId(),
             "player" => $player->getUniqueId()->getBytes()
-        ], function (array $rows) use ($promiseResolver) {
+        ], function (array $rows) use ($promiseResolver): void {
+            /** @var array<int, array<string, mixed>> $rows */
             $rewards = [];
             foreach ($rows as $row) {
-                $rewards[$row["reward"]] = $row["amount"];
+                $reward = self::rowString($row, "reward");
+                $amount = self::rowInt($row, "amount");
+                if ($reward === null || $amount === null) continue;
+                $rewards[$reward] = $amount;
             }
             $promiseResolver->resolve($rewards);
         }, function (SqlError $error) use ($promiseResolver) {
@@ -171,10 +186,11 @@ class DBController
      * @param Player $player
      * @param CrateReward $reward
      * @param int $amount
-     * @return Promise
+     * @return Promise<null>
      */
     public function setPlayerRewards(CrateType $type, Player $player, CrateReward $reward, int $amount): Promise
     {
+        /** @var PromiseResolver<null> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeGeneric("data.rewards.setPlayerRewards", [
             "type" => $type->getId(),
@@ -197,11 +213,12 @@ class DBController
      * @param string $player the player uuid
      * @param string $reward the reward id
      * @param int $amount
-     * @return Promise
+     * @return Promise<null>
      * @internal
      */
     public function setRawPlayerRewards(string $type, string $player, string $reward, int $amount): Promise
     {
+        /** @var PromiseResolver<null> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeGeneric("data.rewards.setPlayerRewards", [
             "type" => $type,
@@ -225,14 +242,19 @@ class DBController
      */
     public function getRewardTotal(CrateType $type): Promise
     {
+        /** @var PromiseResolver<array<string, int>> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeSelect("data.rewards.getRewardTotal", [
             "type" => $type->getId()
-        ], function (array $rows) use ($promiseResolver) {
+        ], function (array $rows) use ($promiseResolver): void {
+            /** @var array<int, array<string, mixed>> $rows */
             $totals = [];
 
             foreach ($rows as $row) {
-                $totals[$row["reward"]] = $row["total"];
+                $reward = self::rowString($row, "reward");
+                $total = self::rowInt($row, "total");
+                if ($reward === null || $total === null) continue;
+                $totals[$reward] = $total;
             }
 
             $promiseResolver->resolve($totals);
@@ -247,10 +269,11 @@ class DBController
     /**
      * Remove all rewards from a given type
      * @param CrateType $type
-     * @return Promise
+     * @return Promise<null>
      */
     public function resetCrateRewards(CrateType $type): Promise
     {
+        /** @var PromiseResolver<null> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeGeneric("data.rewards.resetCrateRewards", [
             "type" => $type->getId(),
@@ -268,10 +291,11 @@ class DBController
      * Remove all rewards from a given type
      * @param CrateType $type
      * @param DynamicCrateReward $reward
-     * @return Promise
+     * @return Promise<null>
      */
     public function resetCrateReward(CrateType $type, DynamicCrateReward $reward): Promise
     {
+        /** @var PromiseResolver<null> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeGeneric("data.rewards.resetCrateReward", [
             "type" => $type->getId(),
@@ -290,10 +314,11 @@ class DBController
      * Remove all rewards of a player from the given type
      * @param CrateType $type
      * @param Player $player
-     * @return Promise
+     * @return Promise<null>
      */
     public function resetPlayerCrateRewards(CrateType $type, Player $player): Promise
     {
+        /** @var PromiseResolver<null> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeGeneric("data.rewards.resetPlayerCrateRewards", [
             "type" => $type->getId(),
@@ -313,10 +338,11 @@ class DBController
      * @param CrateType $type
      * @param Player $player
      * @param DynamicCrateReward $reward
-     * @return Promise
+     * @return Promise<null>
      */
     public function resetPlayerCrateReward(CrateType $type, Player $player, DynamicCrateReward $reward): Promise
     {
+        /** @var PromiseResolver<null> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeGeneric("data.rewards.resetPlayerCrateReward", [
             "type" => $type->getId(),
@@ -335,10 +361,11 @@ class DBController
     /**
      * Remove all received rewards from a player
      * @param Player $player the player to remove the rewards from
-     * @return Promise
+     * @return Promise<null>
      */
     public function resetPlayerRewards(Player $player): Promise
     {
+        /** @var PromiseResolver<null> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeGeneric("data.rewards.resetPlayerRewards", [
             "player" => $player->getUniqueId()->getBytes()
@@ -357,10 +384,11 @@ class DBController
      * @param Player|string $player
      * @param CrateType $type
      * @param CrateReward $reward
-     * @return Promise
+     * @return Promise<null>
      */
     public function addUnreceivedReward(Player|string $player, CrateType $type, CrateReward $reward): Promise
     {
+        /** @var PromiseResolver<null> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeGeneric("data.unreceived.addReward", [
             "player" => is_string($player) ? $player : $player->getUniqueId()->getBytes(),
@@ -383,18 +411,25 @@ class DBController
      */
     public function getUnreceivedRewards(Player $player): Promise
     {
+        /** @var PromiseResolver<array<int, array{type: CrateType, reward: CrateReward}>> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeSelect("data.unreceived.getRewards", [
             "player" => $player->getUniqueId()->getBytes()
-        ], function (array $rows) use ($promiseResolver) {
+        ], function (array $rows) use ($promiseResolver): void {
+            /** @var array<int, array<string, mixed>> $rows */
             $rewards = [];
             foreach ($rows as $row) {
-                $type = CrateType::getById($row["type"]);
+                $typeId = self::rowString($row, "type");
+                $rewardId = self::rowString($row, "reward");
+                $id = self::rowInt($row, "id");
+                if ($typeId === null || $rewardId === null || $id === null) continue;
+
+                $type = CrateType::getById($typeId);
                 if ($type === null) continue;
-                $reward = $type->getRewardById($row["reward"]);
+                $reward = $type->getRewardById($rewardId);
                 if ($reward === null) continue;
 
-                $rewards[$row["id"]] = [
+                $rewards[$id] = [
                     "type" => $type,
                     "reward" => $reward
                 ];
@@ -412,10 +447,11 @@ class DBController
     /**
      * Remove an unreceived reward
      * @param int $id
-     * @return Promise
+     * @return Promise<null>
      */
     public function removeUnreceivedReward(int $id): Promise
     {
+        /** @var PromiseResolver<null> $promiseResolver */
         $promiseResolver = new PromiseResolver();
         $this->database->executeGeneric("data.unreceived.removeReward", [
             "id" => $id
@@ -427,6 +463,18 @@ class DBController
         });
 
         return $promiseResolver->getPromise();
+    }
+
+    /** @param array<string, mixed> $row */
+    private static function rowString(array $row, string $key): ?string
+    {
+        return isset($row[$key]) && is_string($row[$key]) ? $row[$key] : null;
+    }
+
+    /** @param array<string, mixed> $row */
+    private static function rowInt(array $row, string $key): ?int
+    {
+        return isset($row[$key]) && is_int($row[$key]) ? $row[$key] : (isset($row[$key]) && is_numeric($row[$key]) ? (int) $row[$key] : null);
     }
 
 

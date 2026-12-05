@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -48,7 +49,7 @@ class CrateForm
     {
         $form = new CustomForm(function (Player $player, mixed $data) use ($pos) {
             // data[1] is the value of the selected crate type
-            if (isset($data[1])) {
+            if (is_array($data) && isset($data[1]) && is_int($data[1])) {
                 // get the selected type
                 $typeId = CrateType::getAllTypeIds()[$data[1]] ?? "";
                 $type = CrateType::getById($typeId);
@@ -156,7 +157,7 @@ class CrateForm
                 /**
                  * @var array<string, CrateReward> $rewards
                  * @var array<string, int> $playerRewarded
-                 * @var int $rewardTotal
+                 * @var int $totalRewards
                  */
 
                 $form = new SimpleForm(function (Player $player, mixed $data) use ($crate, $showRewardInfo, $playerRewarded, $totalRewards) {
@@ -197,7 +198,7 @@ class CrateForm
                     $buttonName = $reward->getAmount() . "x §l" . $reward->getName() . "§r\n";
                     $buttonName .= "Probability: " . round($p * 100, 1) . "%%";
 
-                    $image = $reward->getIcon() ?? $reward->getDefaultIcon();
+                    $image = $reward->getIcon();
 
                     $imageType = SimpleForm::IMAGE_TYPE_PATH;
                     if (str_starts_with($image, "http")) $imageType = SimpleForm::IMAGE_TYPE_URL;
@@ -301,7 +302,7 @@ class CrateForm
                 $buttonName = $reward->getAmount() . "x §l" . $reward->getName() . "§r\n";
                 $buttonName .= "From Crate: " . $type->getName();
 
-                $image = $reward->getIcon() ?? $reward->getDefaultIcon();
+                $image = $reward->getIcon();
 
                 $imageType = SimpleForm::IMAGE_TYPE_PATH;
                 if (str_starts_with($image, "http")) $imageType = SimpleForm::IMAGE_TYPE_URL;

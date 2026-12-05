@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -31,6 +32,7 @@ use pocketmine\command\CommandSender;
 class ResetRewardCommand extends BaseSubCommand
 {
 
+    /** @param array{crate_type: string, reward_id: string} $args */
     public function onRun(CommandSender $sender, string $aliasUsed, array $args): void
     {
         $crateType = CrateType::getById($args["crate_type"]);
@@ -40,7 +42,7 @@ class ResetRewardCommand extends BaseSubCommand
             return;
         }
 
-        $reward = $crateType->getRewardById($args["reward_id"] ?? "");
+        $reward = $crateType->getRewardById($args["reward_id"]);
         if (!$reward instanceof DynamicCrateReward) {
             $sender->sendMessage(MagicCrates::getPrefix() . " §cYou cannot reset the received rewards for a non-dynamic reward.");
             return;

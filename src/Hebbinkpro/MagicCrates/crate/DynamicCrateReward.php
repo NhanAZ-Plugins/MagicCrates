@@ -31,7 +31,7 @@ class DynamicCrateReward extends CrateReward
 
     /**
      * @param string $name the name of the reward
-     * @param Item[] $items the items that has to be given to the player
+     * @param array<int, Item> $items the items that has to be given to the player
      * @param string[] $commands the commands to be executed after rewarding the reward
      * @param string|null $icon the icon to be displayed
      * @param int $amount the amount of the reward inside the crate
@@ -51,7 +51,7 @@ class DynamicCrateReward extends CrateReward
     /**
      * Parse a dynamic crate reward from a default crate reward and data
      * @param CrateReward $reward
-     * @param array $data
+     * @param array<string, mixed> $data
      * @param string $errorMsg
      * @return DynamicCrateReward|null
      */
@@ -140,7 +140,7 @@ class DynamicCrateReward extends CrateReward
     public function getPlayerMaxAmount(): int
     {
         // max player amount is set
-        if ($this->maxPlayerAmount > 0 && $this->maxPlayerAmount) {
+        if ($this->maxPlayerAmount > 0) {
             // if global amount is set and smaller than the player amount, return the global amount
             if ($this->maxGlobalAmount > 0 && $this->maxGlobalAmount < $this->maxPlayerAmount) return $this->maxGlobalAmount;
             return $this->maxPlayerAmount;

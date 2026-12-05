@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -33,6 +34,7 @@ use pocketmine\Server;
 class RewardSetCommand extends BaseSubCommand
 {
 
+    /** @param array{crate_type: string, player: string, reward_id: string, amount: int} $args */
     public function onRun(CommandSender $sender, string $aliasUsed, array $args): void
     {
         $crateType = CrateType::getById($args["crate_type"]);

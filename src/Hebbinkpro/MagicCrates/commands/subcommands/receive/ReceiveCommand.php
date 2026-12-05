@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -31,6 +32,7 @@ use pocketmine\player\Player;
 class ReceiveCommand extends BaseSubCommand
 {
 
+    /** @param array<string, mixed> $args */
     public function onRun(CommandSender $sender, string $aliasUsed, array $args): void
     {
         if (!$sender instanceof Player) {

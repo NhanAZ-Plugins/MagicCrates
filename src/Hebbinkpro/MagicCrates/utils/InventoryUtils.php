@@ -28,7 +28,7 @@ class InventoryUtils
     /**
      * Get if all the given items can be added to the inventory
      * @param Inventory $inventory
-     * @param Item[] $items
+     * @param array<int, Item> $items
      * @return bool
      */
     public static function canAddItems(Inventory $inventory, array $items): bool
@@ -46,10 +46,13 @@ class InventoryUtils
     /**
      * Get the index of all the empty slots in the inventory
      * @param Inventory $inventory
-     * @return int[]
+     * @return array<int, int>
      */
     public static function getEmptySlots(Inventory $inventory): array
     {
-        return array_diff_key($inventory->getContents(true), $inventory->getContents());
+        return array_map(
+            static fn(int|string $slot): int => (int) $slot,
+            array_keys(array_diff_key($inventory->getContents(true), $inventory->getContents()))
+        );
     }
 }

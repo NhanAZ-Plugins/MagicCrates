@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -33,10 +34,11 @@ use pocketmine\Server;
 class ResetPlayerRewardsCommand extends BaseSubCommand
 {
 
+    /** @param array{player: string, crate_type?: string, reward_id?: string} $args */
     public function onRun(CommandSender $sender, string $aliasUsed, array $args): void
     {
 
-        $player = Server::getInstance()->getPlayerExact($args["player"] ?? "");
+        $player = Server::getInstance()->getPlayerExact($args["player"]);
         if ($player === null) {
             $sender->sendMessage(MagicCrates::getPrefix() . " §cThe given player is not online.");
             return;

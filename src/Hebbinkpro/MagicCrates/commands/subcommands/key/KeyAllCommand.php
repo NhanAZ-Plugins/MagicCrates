@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -30,6 +31,7 @@ use pocketmine\Server;
 
 class KeyAllCommand extends BaseSubCommand
 {
+    /** @param array{type: string, amount?: int} $args */
     public function onRun(CommandSender $sender, string $aliasUsed, array $args): void
     {
         // check if the crate type exists, you never know

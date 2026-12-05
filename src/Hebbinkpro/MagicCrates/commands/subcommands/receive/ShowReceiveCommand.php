@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -28,6 +29,7 @@ use pocketmine\player\Player;
 
 class ShowReceiveCommand extends BaseSubCommand
 {
+    /** @param array<string, mixed> $args */
     public function onRun(CommandSender $sender, string $aliasUsed, array $args): void
     {
 
@@ -36,7 +38,10 @@ class ShowReceiveCommand extends BaseSubCommand
             return;
         }
 
-        CrateForm::sendUnreceivedRewardsForm($sender, $this->plugin->getConfig()->get("show-reward-info"));
+        /** @var MagicCrates $plugin */
+        $plugin = $this->getOwningPlugin();
+        $showRewardInfo = $plugin->getConfig()->get("show-reward-info", false);
+        CrateForm::sendUnreceivedRewardsForm($sender, is_bool($showRewardInfo) ? $showRewardInfo : false);
     }
 
     protected function prepare(): void

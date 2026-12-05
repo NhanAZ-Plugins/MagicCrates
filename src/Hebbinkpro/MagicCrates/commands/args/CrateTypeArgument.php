@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -45,6 +46,7 @@ class CrateTypeArgument extends StringEnumArgument
         return "Crate Type";
     }
 
+    /** @return array<string, string> */
     public function getEnumValues(): array
     {
         $values = [];

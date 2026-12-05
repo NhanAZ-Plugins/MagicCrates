@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -74,12 +75,15 @@ class StartCrateAnimationTask extends Task
      */
     private function spawnReward(?Item $displayItem): void
     {
+        $world = $this->crate->getWorld();
+        if ($world === null) return;
+
         // set some reward exclusive tags
         $nbt = $this->getNbt($displayItem);
         $nbt->setString("reward", $this->reward->getId());
 
         // create a new crate item
-        $crateItem = new CrateRewardItemEntity(EntityDataHelper::parseLocation($nbt, $this->crate->getWorld()), $nbt);
+        $crateItem = new CrateRewardItemEntity(EntityDataHelper::parseLocation($nbt, $world), $nbt);
         $crateItem->spawnToAll();
     }
 
@@ -114,9 +118,12 @@ class StartCrateAnimationTask extends Task
      */
     private function spawnItem(?Item $displayItem, int $spawnDelay): void
     {
+        $world = $this->crate->getWorld();
+        if ($world === null) return;
+
         $nbt = $this->getNbt($displayItem, $spawnDelay);
 
-        $crateItem = new CrateItemEntity(EntityDataHelper::parseLocation($nbt, $this->crate->getWorld()), $nbt);
+        $crateItem = new CrateItemEntity(EntityDataHelper::parseLocation($nbt, $world), $nbt);
         $crateItem->spawnToAll();
     }
 }

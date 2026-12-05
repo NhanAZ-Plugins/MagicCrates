@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -24,6 +25,7 @@ use Hebbinkpro\MagicCrates\MagicCrates;
 use Hebbinkpro\MagicCrates\tasks\StartCrateAnimationTask;
 use Hebbinkpro\MagicCrates\utils\InventoryUtils;
 use pocketmine\block\tile\Chest;
+use pocketmine\block\inventory\ChestInventory;
 use pocketmine\item\Item;
 use pocketmine\math\Vector3;
 use pocketmine\player\Player;
@@ -220,7 +222,7 @@ class Crate
      * @param Item|null $item
      * @return void
      */
-    public function openWithKey(Player $player, Item $item = null): void
+    public function openWithKey(Player $player, ?Item $item = null): void
     {
         $inv = $player->getInventory();
 
@@ -281,7 +283,8 @@ class Crate
             // open the chest for all viewers
             $chest = $this->getWorld()?->getTile($this->pos);
             if ($chest instanceof Chest) {
-                $chest->getInventory()->animateBlock(true);
+                $inventory = $chest->getInventory();
+                if ($inventory instanceof ChestInventory) $inventory->animateBlock(true);
                 $this->getWorld()->addSound($this->pos->add(0.5, 0.5, 0.5), new ChestOpenSound());
             }
         });
@@ -311,7 +314,8 @@ class Crate
         // close the chest for all viewers
         $chest = $this->getWorld()?->getTile($this->pos);
         if ($chest instanceof Chest) {
-            $chest->getInventory()->animateBlock(false);
+            $inventory = $chest->getInventory();
+            if ($inventory instanceof ChestInventory) $inventory->animateBlock(false);
             $this->getWorld()->addSound($this->pos->add(0.5, 0.5, 0.5), new ChestCloseSound());
         }
     }

@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -31,13 +32,13 @@ use Hebbinkpro\MagicCrates\entity\CrateRewardItemEntity;
 use Hebbinkpro\MagicCrates\migrate\Migrator;
 use Hebbinkpro\MagicCrates\tasks\StartCrateAnimationTask;
 use Hebbinkpro\MagicCrates\utils\ItemUtils;
-use JackMD\ConfigUpdater\ConfigUpdater;
 use pocketmine\entity\EntityDataHelper;
 use pocketmine\entity\EntityFactory;
 use pocketmine\item\Item;
 use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\plugin\PluginBase;
 use pocketmine\world\World;
+use RuntimeException;
 
 class MagicCrates extends PluginBase
 {
@@ -83,7 +84,8 @@ class MagicCrates extends PluginBase
      */
     public static function scheduleAnimationTask(StartCrateAnimationTask $task): void
     {
-        $delay = self::$instance->getConfig()->get("delay");
+        $delay = self::$instance->getConfig()->get("delay", 0);
+        if (!is_int($delay)) $delay = is_numeric($delay) ? max(0, (int) $delay) : 0;
         self::$instance->getScheduler()->scheduleDelayedTask($task, $delay);
     }
 
@@ -145,12 +147,12 @@ class MagicCrates extends PluginBase
     {
         // save the default config
         $this->saveDefaultConfig();
-        // update the config if needed
-        ConfigUpdater::checkUpdate($this, $this->getConfig(), "version", self::CONFIG_VERSION);
-
-        $this->prefix = $this->getConfig()->get("prefix", self::DEFAULT_PREFIX);
+        $prefix = $this->getConfig()->get("prefix", self::DEFAULT_PREFIX);
+        $this->prefix = is_string($prefix) ? $prefix : self::DEFAULT_PREFIX;
 
         $key = $this->getConfig()->get("key", self::DEFAULT_KEY);
+        if (!is_array($key)) $key = self::DEFAULT_KEY;
+        /** @var array<string, mixed> $key */
 
         // check if the given item is valid, otherwise use the default item
         $err = "";
@@ -161,6 +163,7 @@ class MagicCrates extends PluginBase
             $keyItem = ItemUtils::parseItem(self::DEFAULT_KEY);
         }
 
+        if ($keyItem === null) throw new RuntimeException("The built-in default crate key is invalid.");
         $this->keyItem = $keyItem;
     }
 
@@ -175,15 +178,24 @@ class MagicCrates extends PluginBase
         if (!is_file($filePath)) $this->saveResource("crate_types.json");
 
         $file = file_get_contents($this->getDataFolder() . "crate_types.json");
+        if ($file === false) {
+            $this->getLogger()->error("Could not read crate_types.json.");
+            return;
+        }
         $crateTypes = json_decode($file, true);
 
-        if ($crateTypes === null) {
+        if (!is_array($crateTypes)) {
             $this->getLogger()->warning("crate_types.json is corrupted, cannot load the crate types!");
             return;
         }
 
         // decode all crate types
         foreach ($crateTypes as $id => $typeData) {
+            if (!is_string($id) || !is_array($typeData)) {
+                $this->getLogger()->error("Could not load a crate type: invalid JSON structure.");
+                continue;
+            }
+            /** @var array<string, mixed> $typeData */
 
             $errorMsg = "";
             $crateType = CrateType::parse($id, $typeData, $errorMsg);

@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -27,6 +28,7 @@ use pocketmine\plugin\PluginBase;
 class RewardCommand extends BaseSubCommand
 {
 
+    /** @param array<string, mixed> $args */
     public function onRun(CommandSender $sender, string $aliasUsed, array $args): void
     {
         $sender->sendMessage(MagicCrates::getPrefix() . " §eHelp:");

@@ -1,0 +1,91 @@
+name: Quality and build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AXOLOTL_REF: 938ab537cad430ebfcaff0371297e39bc784b81c
+  CUSTOMIES_REF: ea3253e3bc47d662b92d0ce580636778a3a318c9
+  DEVTOOLS_REF: c99812e44ca64d2fe4587c898cc4a48198448a33
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out MagicCrates
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
+        with:
+          php-version: '8.4'
+          extensions: zip, sqlite3, pdo_sqlite
+          tools: composer
+
+      - name: Check out Axolotl-PM sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: axolotl-pm/PocketMine-MP
+          ref: ${{ env.AXOLOTL_REF }}
+          path: .dependencies/Axolotl-PM
+          persist-credentials: false
+
+      - name: Check out Customies sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AxolotlBucketLabs/Customies
+          ref: ${{ env.CUSTOMIES_REF }}
+          path: .dependencies/Customies
+          persist-credentials: false
+
+      - name: Install locked dependencies
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          composer install --working-dir=.dependencies/Customies --no-dev --no-interaction --prefer-dist --no-progress
+          composer install --working-dir=.dependencies/Axolotl-PM --no-dev --no-interaction --prefer-dist --no-progress --ignore-platform-req=ext-webrtc
+
+      - name: Prepare Axolotl compatibility sources
+        run: composer run prepare:axolotl
+
+      - name: Check out DevTools sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AxolotlBucketLabs/DevTools
+          ref: ${{ env.DEVTOOLS_REF }}
+          path: .dependencies/DevTools
+          persist-credentials: false
+
+      - name: Install DevTools CLI dependencies
+        run: composer install --working-dir=.dependencies/DevTools --no-interaction --prefer-dist --no-progress --no-scripts --no-plugins --ignore-platform-req=ext-webrtc
+
+      - name: Prepare locked Composer virions
+        run: php .dependencies/DevTools/bin/devtools.php prepare --project="$PWD" --virions="$PWD/.devtools-virions" --json
+
+      - name: Run Composer validation and PHPStan max
+        env:
+          CUSTOMIES_ROOT: ${{ github.workspace }}/.dependencies/Customies
+          AXOLOTL_POCKETMINE_ROOT: ${{ github.workspace }}/.dependencies/Axolotl-PM
+        run: composer run check
+
+      - name: Build the plugin with DevTools
+        id: build
+        uses: AxolotlBucketLabs/DevTools@c99812e44ca64d2fe4587c898cc4a48198448a33 # v4.1.3
+        with:
+          project: .
+          type: plugin
+          output: build
+          virions: .devtools-virions
+          prepare-dependencies: false
+          phpstan: off

@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -29,7 +30,7 @@ use pocketmine\world\sound\XpLevelUpSound;
 
 class CrateRewardItemEntity extends CrateItemEntity
 {
-    protected CrateReward $reward;
+    protected ?CrateReward $reward = null;
     protected bool $rewarded = false;
 
     public function entityBaseTick(int $tickDiff = 1): bool
@@ -41,7 +42,7 @@ class CrateRewardItemEntity extends CrateItemEntity
         }
 
 
-        if ($this->isFlaggedForDespawn() && !$this->rewarded) {
+        if ($this->isFlaggedForDespawn() && !$this->rewarded && $this->reward !== null) {
             $player = Server::getInstance()->getPlayerByRawUUID($this->player);
 
             if ($player !== null && $this->reward->canPlayerReceive($player)) {
@@ -74,7 +75,7 @@ class CrateRewardItemEntity extends CrateItemEntity
     public function saveNBT(): CompoundTag
     {
         $nbt = parent::saveNBT();
-        $nbt->setString("reward", $this->reward->getId());
+        if ($this->reward !== null) $nbt->setString("reward", $this->reward->getId());
         return $nbt;
     }
 
@@ -82,7 +83,12 @@ class CrateRewardItemEntity extends CrateItemEntity
     {
         parent::initEntity($nbt);
 
-        $this->reward = $this->crate->getType()->getRewardById($nbt->getString("reward"));
+        $reward = $this->crate->getType()->getRewardById($nbt->getString("reward"));
+        if ($reward === null) {
+            $this->flagForDespawn();
+            return;
+        }
+        $this->reward = $reward;
         $this->setNameTag($this->reward->getName());
         $this->setNameTagAlwaysVisible();
         $this->setNameTagVisible(false);

@@ -1,9 +1,12 @@
-# MagicCrates [![](https://poggit.pmmp.io/shield.downloads/MagicCrates)](https://poggit.pmmp.io/p/MagicCrates)
+# MagicCrates
 
-> [!IMPORTANT]
-> This plugin has been archived and will no longer receive updates.
-> Since PocketMine-MP has reached end-of-support, development of MagicCrates has been discontinued.
-> Thank you to everyone who used this project over the years.
+This repository is the Axolotl-PM fork of MagicCrates, maintained for the
+[NhanAZ-Plugins](https://github.com/NhanAZ-Plugins) organization. It targets
+the current Axolotl-PM 5.x API and the current
+[AxolotlBucketLabs/Customies](https://github.com/AxolotlBucketLabs/Customies)
+API. The original PocketMine-MP project is archived; this fork is an active
+compatibility migration rather than a claim of compatibility with the old
+upstream build.
 
 Add customizable crates to your server.
 
@@ -12,13 +15,53 @@ Add customizable crates to your server.
 - Open crates with a nice animation
 - In-game preview menu with the crate contents including the rarity of each item
 - Dynamic rewards
-- [Customies](https://github.com/CustomiesDevs/Customies) support
+- [Customies](https://github.com/AxolotlBucketLabs/Customies) support
+
+## Compatibility and development
+
+The supported development stack is:
+
+- Axolotl-PM 5.x. The committed lockfile currently pins the Axolotl-PM
+  `stable` source snapshot used by CI.
+- PHP 8.4.
+- Current AxolotlBucketLabs/Customies. Customies is a hard plugin dependency,
+  so it must be enabled before MagicCrates.
+- [DevTools](https://github.com/AxolotlBucketLabs/DevTools) v4.1.3 for
+  packaging and dependency preparation.
+- [ResourcePackManager](https://github.com/AxolotlBucketLabs/ResourcePackManager)
+  as a Composer Virion dependency. MagicCrates currently has no custom
+  resource-pack files to register, but the dependency and build path are kept
+  ready for pack-backed crate content.
+
+Install the locked development dependencies and run the same checks used by
+CI:
+
+```powershell
+composer install
+$env:CUSTOMIES_ROOT = "C:\path\to\Customies"
+$env:AXOLOTL_POCKETMINE_ROOT = "C:\path\to\Axolotl-PM"
+composer run prepare:axolotl
+composer run check
+```
+
+The repository also includes `devtools.yml` and a GitHub Actions workflow that
+prepares Composer Virions, runs PHPStan at level `max`, and builds the plugin
+PHAR with DevTools. `composer.lock` is intentionally committed so the build
+does not resolve moving dependency branches implicitly.
+
+`composer run prepare:axolotl` applies two narrow, checked compatibility
+adaptations to the installed Composer sources: it lets `libasynql` use
+Axolotl-PM's shared DevTools class loader during folder development, and makes
+the current `await-generator` exception matcher acceptable to DevTools' safe
+shading rules. The script is idempotent and refuses to patch an unexpected
+upstream source shape. The standalone PHAR contains shaded dependencies, so
+the folder-only loader branch is not used in the artifact.
 
 ## Downloads
 
-- Stable release: [![Poggit](https://poggit.pmmp.io/shield.api/MagicCrates)](https://poggit.pmmp.io/p/MagicCrates)
-- Latest
-  release: [Poggit CI](https://poggit.pmmp.io/ci/Hebbinkpro/MagicCrates/MagicCrates)
+- Builds are produced by the repository's GitHub Actions workflow. Use the
+  workflow artifact or a tagged release from this fork after verifying it
+  against the target Axolotl-PM version.
 
 ## How to use
 

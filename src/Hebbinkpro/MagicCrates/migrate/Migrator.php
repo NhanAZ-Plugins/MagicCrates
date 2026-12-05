@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -47,16 +48,29 @@ class Migrator
         $file = $plugin->getDataFolder() . "crates.json";
         if (!file_exists($file)) return; // already migrated
 
-        $contents = json_decode(file_get_contents($file), true);
-        if ($contents === null) {
+        $raw = file_get_contents($file);
+        $contents = $raw === false ? null : json_decode($raw, true);
+        if (!is_array($contents)) {
             $plugin->getLogger()->error("Could not migrate the crates in 'crates.json', invalid JSON data.");
             return;
         }
 
         $invalid = 0;
         foreach ($contents as $crateData) {
+            if (!is_array($crateData) || !isset($crateData["x"], $crateData["y"], $crateData["z"], $crateData["world"], $crateData["type"]) ||
+                !is_int($crateData["x"]) || !is_int($crateData["y"]) || !is_int($crateData["z"]) ||
+                !is_string($crateData["world"]) || !is_string($crateData["type"])) {
+                $invalid++;
+                continue;
+            }
             try {
-                $crate = Crate::parse($crateData);
+                $crate = Crate::parse([
+                    "x" => $crateData["x"],
+                    "y" => $crateData["y"],
+                    "z" => $crateData["z"],
+                    "world" => $crateData["world"],
+                    "type" => $crateData["type"]
+                ]);
             } catch (Exception) {
                 $crate = null;
             }
@@ -78,7 +92,7 @@ class Migrator
             }
 
             // check if there already is an instance of this crate inside the db
-            MagicCrates::getDatabase()->addCrate($crate)->onCompletion(function () use ($plugin, $crate) {
+            MagicCrates::getDatabase()->addCrate($crate)->onCompletion(function () use ($crate): void {
                 // register the crate to the cache
                 Crate::registerCrate($crate);
             }, function () use ($plugin, $crate, $pos) {
@@ -110,21 +124,29 @@ class Migrator
         $file = $plugin->getDataFolder() . "rewarded_players.json";
         if (!file_exists($file)) return; // already rewarded
 
-        $contents = json_decode(file_get_contents($file), true);
-        if ($contents === null) {
+        $raw = file_get_contents($file);
+        $contents = $raw === false ? null : json_decode($raw, true);
+        if (!is_array($contents)) {
             // invalid file content
             $plugin->getLogger()->error("Could not migrate the crates in 'rewarded_players.json', invalid JSON data.");
             return;
         }
 
         foreach ($contents as $typeId => $rewards) {
+            if (!is_string($typeId) || !is_array($rewards)) continue;
             foreach ($rewards as $rewardId => $players) {
+                if (!is_string($rewardId) || !is_array($players)) continue;
                 foreach ($players as $playerStringId => $amount) {
+                    if (!is_string($playerStringId) || !is_int($amount)) continue;
                     // convert the uuid string to a uuid
-                    $uuid = Uuid::fromString($playerStringId);
+                    try {
+                        $uuid = Uuid::fromString($playerStringId);
+                    } catch (\Throwable) {
+                        continue;
+                    }
 
                     MagicCrates::getDatabase()->setRawPlayerRewards($typeId, $uuid->getBytes(), $rewardId, $amount)->onCompletion(fn() => null,
-                        function () use ($plugin, $typeId, $uuid, $rewardId, $amount) {
+                        function () use ($plugin, $typeId, $uuid, $rewardId): void {
                             // something went wrong while setting the amount
                             $plugin->getLogger()->warning("Cannot set the amount of rewards received by player {$uuid->toString()} for reward $rewardId in crate $typeId.");
                         });

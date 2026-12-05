@@ -4,7 +4,7 @@ author: Hebbinkpro
 version: 3.1.1
 main: Hebbinkpro\MagicCrates\MagicCrates
 api: 5.3.0
-softdepend:
+depend:
   - Customies
 
 permissions:

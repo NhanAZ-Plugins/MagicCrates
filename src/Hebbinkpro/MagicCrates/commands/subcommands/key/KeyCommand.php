@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /*
  *   __  __             _       _____           _
  *  |  \/  |           (_)     / ____|         | |
@@ -34,8 +35,10 @@ use pocketmine\plugin\PluginBase;
 class KeyCommand extends BaseSubCommand
 {
 
+    /** @param array{type: string, amount?: int, player?: string} $args */
     public function onRun(CommandSender $sender, string $aliasUsed, array $args): void
     {
+        /** @var MagicCrates $plugin */
         $plugin = $this->getOwningPlugin();
 
         // console sender has to give the player
@@ -81,6 +84,7 @@ class KeyCommand extends BaseSubCommand
             return;
         }
 
+        if (!$sender instanceof Player) return;
         $type->giveCrateKey($sender, $amount);
         $sender->sendMessage(MagicCrates::getPrefix() . " §aYou received $amount §e$typeName §r§akey$s");
     }
