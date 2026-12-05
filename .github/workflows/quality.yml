@@ -52,9 +52,9 @@ jobs:
 
       - name: Install locked dependencies
         run: |
-          composer install --no-interaction --prefer-dist --no-progress --ignore-platform-req=ext-encoding --ignore-platform-req=ext-chunkutils2 --ignore-platform-req=ext-pmmpthread --ignore-platform-req=ext-crypto --ignore-platform-req=ext-webrtc
-          composer install --working-dir=.dependencies/Customies --no-dev --no-interaction --prefer-dist --no-progress --ignore-platform-req=ext-encoding --ignore-platform-req=ext-chunkutils2 --ignore-platform-req=ext-pmmpthread --ignore-platform-req=ext-crypto --ignore-platform-req=ext-webrtc
-          composer install --working-dir=.dependencies/Axolotl-PM --no-dev --no-interaction --prefer-dist --no-progress --ignore-platform-req=ext-encoding --ignore-platform-req=ext-chunkutils2 --ignore-platform-req=ext-pmmpthread --ignore-platform-req=ext-crypto --ignore-platform-req=ext-webrtc
+          composer install --no-interaction --prefer-dist --no-progress --ignore-platform-reqs
+          composer install --working-dir=.dependencies/Customies --no-dev --no-interaction --prefer-dist --no-progress --ignore-platform-reqs
+          composer install --working-dir=.dependencies/Axolotl-PM --no-dev --no-interaction --prefer-dist --no-progress --ignore-platform-reqs
 
       - name: Prepare Axolotl compatibility sources
         run: composer run prepare:axolotl
