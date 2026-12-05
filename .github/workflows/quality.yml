@@ -68,7 +68,7 @@ jobs:
           persist-credentials: false
 
       - name: Install DevTools CLI dependencies
-        run: composer install --working-dir=.dependencies/DevTools --no-dev --no-interaction --prefer-dist --no-progress --no-scripts --no-plugins --ignore-platform-reqs
+        run: composer install --working-dir=.dependencies/DevTools --no-interaction --prefer-dist --no-progress --no-scripts --no-plugins --ignore-platform-reqs
 
       - name: Prepare locked Composer virions
         run: php .dependencies/DevTools/bin/devtools.php prepare --project="$PWD" --virions="$PWD/.devtools-virions" --json
